@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -34,9 +35,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -94,10 +97,12 @@ import me.rerere.rikkahub.ui.components.ui.BitmapComposer
 import me.rerere.rikkahub.ui.components.ui.ChainOfThought
 import me.rerere.rikkahub.ui.components.ui.ChainOfThoughtScope
 import me.rerere.rikkahub.ui.context.LocalNavController
+import me.rerere.rikkahub.ui.context.LocalEmbeddedHost
 import me.rerere.rikkahub.ui.context.LocalSettings
 import com.dokar.sonner.rememberToasterState
 import me.rerere.rikkahub.ui.context.LocalToaster
 import me.rerere.rikkahub.ui.theme.RikkahubTheme
+import me.rerere.rikkahub.ui.theme.LocalDarkMode
 import me.rerere.rikkahub.utils.exportImage
 import me.rerere.rikkahub.utils.getActivity
 import me.rerere.rikkahub.utils.JsonInstantPretty
@@ -121,6 +126,16 @@ fun ChatExportSheet(
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val settings = LocalSettings.current
+    val hostTheme = if (LocalEmbeddedHost.current) {
+        ChatImageExportTheme(
+            colorScheme = MaterialTheme.colorScheme,
+            typography = MaterialTheme.typography,
+            shapes = MaterialTheme.shapes,
+            darkMode = LocalDarkMode.current,
+        )
+    } else {
+        null
+    }
     var imageExportOptions by remember { mutableStateOf(ImageExportOptions()) }
 
     if (visible) {
@@ -212,6 +227,7 @@ fun ChatExportSheet(
                                                 conversation = conversation,
                                                 messages = selectedMessages,
                                                 settings = settings,
+                                                hostTheme = hostTheme,
                                                 options = imageExportOptions
                                             )
                                         }.onFailure {
@@ -385,6 +401,7 @@ private suspend fun exportToImage(
     conversation: Conversation,
     messages: List<UIMessage>,
     settings: Settings,
+    hostTheme: ChatImageExportTheme?,
     options: ImageExportOptions = ImageExportOptions()
 ) {
     val filename = "chat-export-${LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss"))}.png"
@@ -406,6 +423,7 @@ private suspend fun exportToImage(
                 ExportedChatImage(
                     conversation = conversation,
                     messages = messages,
+                    hostTheme = hostTheme,
                     options = options
                 )
             }
@@ -448,18 +466,39 @@ private suspend fun exportToImage(
 
 data class ImageExportOptions(val expandReasoning: Boolean = false)
 
+private data class ChatImageExportTheme(
+    val colorScheme: ColorScheme,
+    val typography: Typography,
+    val shapes: Shapes,
+    val darkMode: Boolean,
+)
+
 @Composable
 private fun ExportedChatImage(
     conversation: Conversation,
     messages: List<UIMessage>,
+    hostTheme: ChatImageExportTheme?,
     options: ImageExportOptions = ImageExportOptions()
 ) {
     val navBackStack = remember { mutableStateListOf<NavKey>() }
     val navigator = Navigator(navBackStack)
     val highlighter = koinInject<Highlighter>()
     val toasterState = rememberToasterState()
-    RikkahubTheme {
+    val context = LocalContext.current
+    val exportBrand = if (hostTheme != null) {
+        context.applicationInfo.loadLabel(context.packageManager).toString()
+    } else {
+        "rikka-ai.com"
+    }
+    RikkahubTheme(
+        colorScheme = hostTheme?.colorScheme,
+        typography = hostTheme?.typography,
+        shapes = hostTheme?.shapes,
+        darkMode = hostTheme?.darkMode,
+        syncSystemBars = false,
+    ) {
         CompositionLocalProvider(
+            LocalEmbeddedHost provides (hostTheme != null),
             LocalNavController provides navigator,
             LocalHighlighter provides highlighter,
             LocalToaster provides toasterState
@@ -486,18 +525,18 @@ private fun ExportedChatImage(
                                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                             )
                             Text(
-                                text = "${LocalDateTime.now().toLocalString()}  rikka-ai.com",
+                                text = "${LocalDateTime.now().toLocalString()}  $exportBrand",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        // Use painterResource for the logo
-                        val painter = painterResource(id = R.mipmap.ic_launcher_foreground)
-                        Image(
-                            painter = painter,
-                            contentDescription = "Logo",
-                            modifier = Modifier.size(60.dp)
-                        )
+                        if (hostTheme == null) {
+                            Image(
+                                painter = painterResource(id = R.mipmap.ic_launcher_foreground),
+                                contentDescription = null,
+                                modifier = Modifier.size(60.dp)
+                            )
+                        }
                     }
 
                     // Messages

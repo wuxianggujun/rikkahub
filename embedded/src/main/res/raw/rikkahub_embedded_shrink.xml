@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:discard="@drawable/afdian,@drawable/kofi,@drawable/patreon,@xml/shortcuts,@xml/remote_config_defaults" />

@@ -299,6 +299,7 @@
   <string name="chat_page_message_count">%d messages</string>
   <string name="chat_page_move_to_assistant">Move to Assistant</string>
   <string name="chat_page_new_chat">New Chat</string>
+  <string name="chat_page_message_selection">Select messages</string>
   <string name="chat_page_new_message">New message</string>
   <string name="chat_page_nickname_placeholder">Please enter nickname</string>
   <string name="chat_page_no_conversations">No conversations</string>
@@ -344,7 +345,7 @@
   <string name="error_title_tool_approval">Tool call processing failed</string>
   <string name="error_title_tool_unavailable">Tool unavailable</string>
   <string name="error_mcp_invalid_server_name">Invalid MCP server name (only alphanumeric characters allowed): %1$s</string>
-  <string name="rikkahub_embedded_init_failed">RikkaHub failed to start</string>
+  <string name="rikkahub_embedded_init_failed">Unable to initialize the AI assistant</string>
   <string name="rikkahub_embedded_retry">Retry</string>
   <string name="error_title_translate_message">Message translation failed</string>
   <string name="expand_translation">Expand Translation</string>

@@ -299,6 +299,7 @@
   <string name="chat_page_message_count">%d 条消息</string>
   <string name="chat_page_move_to_assistant">移至助手</string>
   <string name="chat_page_new_chat">新聊天</string>
+  <string name="chat_page_message_selection">选择消息</string>
   <string name="chat_page_new_message">新消息</string>
   <string name="chat_page_nickname_placeholder">请输入昵称</string>
   <string name="chat_page_no_conversations">没有对话记录</string>
@@ -343,7 +344,7 @@
   <string name="error_title_send_message">消息发送失败</string>
   <string name="error_title_tool_approval">工具调用处理失败</string>
   <string name="error_title_tool_unavailable">工具不可用</string>
-  <string name="rikkahub_embedded_init_failed">RikkaHub 启动失败</string>
+  <string name="rikkahub_embedded_init_failed">AI 助手初始化失败</string>
   <string name="rikkahub_embedded_retry">重试</string>
   <string name="error_title_translate_message">消息翻译失败</string>
   <string name="expand_translation">展开翻译</string>
