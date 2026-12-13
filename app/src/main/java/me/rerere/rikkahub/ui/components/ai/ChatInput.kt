@@ -120,8 +120,6 @@ fun ChatInput(
     assistant: Assistant,
     chatModel: Model?,
     providerAvailable: Boolean,
-    unavailableMessage: String? = null,
-    onConfigureProvider: (() -> Unit)? = null,
     hazeState: HazeState,
     enableSearch: Boolean,
     onToggleSearch: (Boolean) -> Unit,
@@ -247,14 +245,6 @@ fun ChatInput(
                         enabled = providerAvailable,
                         onSendMessage = { sendMessage() }
                     )
-
-                    if (!providerAvailable) {
-                        ProviderConfigurationRequired(
-                            message = unavailableMessage
-                                ?: stringResource(R.string.chat_provider_not_configured),
-                            onConfigureClick = onConfigureProvider,
-                        )
-                    }
 
                     Row(
                         modifier = Modifier
@@ -629,32 +619,6 @@ private fun TextInputRow(
         if (isFullScreen) {
             FullScreenEditor(state = state, enabled = enabled) {
                 isFullScreen = false
-            }
-        }
-    }
-}
-
-@Composable
-private fun ProviderConfigurationRequired(
-    message: String,
-    onConfigureClick: (() -> Unit)?,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.error,
-            modifier = Modifier.weight(1f),
-        )
-        onConfigureClick?.let { configure ->
-            TextButton(onClick = configure) {
-                Text(stringResource(R.string.chat_provider_configure))
             }
         }
     }

@@ -16,7 +16,6 @@ import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -31,7 +30,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -54,6 +52,7 @@ import me.rerere.rikkahub.data.datastore.findProvider
 import me.rerere.rikkahub.data.datastore.getAssistantById
 import me.rerere.rikkahub.data.datastore.getCurrentAssistant
 import me.rerere.rikkahub.data.datastore.isProviderAvailable
+import me.rerere.rikkahub.data.datastore.needsChatProviderConfiguration
 import me.rerere.rikkahub.data.files.FilesManager
 import me.rerere.rikkahub.data.model.Assistant
 import me.rerere.rikkahub.data.model.Conversation
@@ -225,9 +224,10 @@ private fun ChatPageContent(
     val chatInputEnabled = !embeddedHost || (chatModelSelected && chatProviderAvailable)
     val providerNotConfiguredMessage = stringResource(R.string.chat_provider_not_configured)
     val modelNotSelectedMessage = stringResource(R.string.chat_model_not_selected)
+    val needsProviderConfiguration = setting.needsChatProviderConfiguration(chatModel)
     val inputUnavailableMessage = when {
-        embeddedHost && !chatModelSelected -> modelNotSelectedMessage
-        embeddedHost && !chatProviderAvailable -> providerNotConfiguredMessage
+        embeddedHost && !chatInputEnabled && needsProviderConfiguration -> providerNotConfiguredMessage
+        embeddedHost && !chatInputEnabled -> modelNotSelectedMessage
         else -> null
     }
     var showFilesSheet by remember { mutableStateOf(false) }
@@ -265,7 +265,20 @@ private fun ChatPageContent(
         if (!embeddedHost) {
             AssistantBackground(setting = setting, modifier = Modifier.hazeSource(hazeState))
         }
-        Scaffold(
+        ChatPageLayout(
+            setupRequired = embeddedHost && !chatInputEnabled && loadingJob == null,
+            hasMessages = conversation.messageNodes.isNotEmpty(),
+            setupContent = { compact ->
+                ChatProviderSetup(
+                    needsProviderConfiguration = needsProviderConfiguration,
+                    providers = setting.providers.filter { provider ->
+                        provider.enabled && provider.models.any { model -> model.isProviderAvailable(setting.providers) }
+                    },
+                    onConfigureProvider = { navController.navigate(Screen.SettingProvider) },
+                    onSelectModel = { vm.setChatModel(assistant = assistant, model = it) },
+                    compact = compact,
+                )
+            },
             topBar = {
                 TopBar(
                     settings = setting,
@@ -292,7 +305,7 @@ private fun ChatPageContent(
                     }
                 )
             },
-            bottomBar = {
+            inputBar = {
                 ChatInput(
                     state = inputState,
                     loading = loadingJob != null,
@@ -300,12 +313,6 @@ private fun ChatPageContent(
                     assistant = assistant,
                     chatModel = chatModel,
                     providerAvailable = chatInputEnabled,
-                    unavailableMessage = inputUnavailableMessage,
-                    onConfigureProvider = if (chatModelSelected) {
-                        { navController.navigate(Screen.SettingProvider) }
-                    } else {
-                        null
-                    },
                     hazeState = hazeState,
                     completionProviders = completionProviders,
                     onCancelClick = {
@@ -403,108 +410,108 @@ private fun ChatPageContent(
                     },
                 )
             },
-            containerColor = Color.Transparent,
-        ) { innerPadding ->
-            ChatList(
-                innerPadding = innerPadding,
-                conversation = conversation,
-                state = chatListState,
-                loading = loadingJob != null,
-                processingStatus = processingStatus,
-                previewMode = previewMode,
-                settings = setting,
-                hazeState = hazeState,
-                errors = errors,
-                onDismissError = onDismissError,
-                onClearAllErrors = onClearAllErrors,
-                onRegenerate = {
-                    if (!chatInputEnabled) {
-                        showInputUnavailable()
-                    } else {
-                        vm.regenerateAtMessage(it)
-                    }
-                },
-                onEdit = {
-                    if (!chatInputEnabled) {
-                        showInputUnavailable()
-                    } else {
-                        inputState.editingMessage = it.id
-                        inputState.setContents(it.parts)
-                    }
-                },
-                onForkMessage = {
-                    scope.launch {
-                        val fork = vm.forkMessage(message = it)
-                        navigateToChatPage(navController, chatId = fork.id)
-                    }
-                },
-                onDelete = {
-                    if (loadingJob != null) {
-                        vm.showDeleteBlockedWhileGeneratingError()
-                    } else {
-                        vm.deleteMessage(it)
-                    }
-                },
-                onUpdateMessage = { newNode ->
-                    vm.updateConversation(
-                        conversation.copy(
-                            messageNodes = conversation.messageNodes.map { node ->
-                                if (node.id == newNode.id) {
-                                    newNode
-                                } else {
-                                    node
+            messages = { innerPadding ->
+                ChatList(
+                    innerPadding = innerPadding,
+                    conversation = conversation,
+                    state = chatListState,
+                    loading = loadingJob != null,
+                    processingStatus = processingStatus,
+                    previewMode = previewMode,
+                    settings = setting,
+                    hazeState = hazeState,
+                    errors = errors,
+                    onDismissError = onDismissError,
+                    onClearAllErrors = onClearAllErrors,
+                    onRegenerate = {
+                        if (!chatInputEnabled) {
+                            showInputUnavailable()
+                        } else {
+                            vm.regenerateAtMessage(it)
+                        }
+                    },
+                    onEdit = {
+                        if (!chatInputEnabled) {
+                            showInputUnavailable()
+                        } else {
+                            inputState.editingMessage = it.id
+                            inputState.setContents(it.parts)
+                        }
+                    },
+                    onForkMessage = {
+                        scope.launch {
+                            val fork = vm.forkMessage(message = it)
+                            navigateToChatPage(navController, chatId = fork.id)
+                        }
+                    },
+                    onDelete = {
+                        if (loadingJob != null) {
+                            vm.showDeleteBlockedWhileGeneratingError()
+                        } else {
+                            vm.deleteMessage(it)
+                        }
+                    },
+                    onUpdateMessage = { newNode ->
+                        vm.updateConversation(
+                            conversation.copy(
+                                messageNodes = conversation.messageNodes.map { node ->
+                                    if (node.id == newNode.id) {
+                                        newNode
+                                    } else {
+                                        node
+                                    }
                                 }
-                            }
-                        ))
-                    vm.saveConversationAsync()
-                },
-                onClickSuggestion = { suggestion ->
-                    if (!chatInputEnabled) {
-                        showInputUnavailable()
-                    } else {
-                        inputState.editingMessage = null
-                        inputState.setMessageText(suggestion)
-                    }
-                },
-                onTranslate = { message, locale ->
-                    if (!chatInputEnabled) {
-                        showInputUnavailable()
-                    } else {
-                        vm.translateMessage(message, locale)
-                    }
-                },
-                onClearTranslation = { message ->
-                    vm.clearTranslationField(message.id)
-                },
-                onJumpToMessage = { index ->
-                    previewMode = false
-                    scope.launch {
-                        chatListState.animateScrollToItem(index)
-                    }
-                },
-                onToolApproval = { toolCallId, approved, reason ->
-                    if (!chatInputEnabled) {
-                        showInputUnavailable()
-                    } else {
-                        vm.handleToolApproval(toolCallId, approved, reason)
-                    }
-                },
-                onToolAnswer = { toolCallId, answer ->
-                    if (!chatInputEnabled) {
-                        showInputUnavailable()
-                    } else {
-                        vm.handleToolAnswer(toolCallId, answer)
-                    }
-                },
-                onToggleFavorite = { node ->
-                    vm.toggleMessageFavorite(node)
-                },
-                onConversationSystemPromptChange = { newPrompt ->
-                    vm.updateConversation(conversation.copy(customSystemPrompt = newPrompt))
-                    vm.saveConversationAsync()
-                },
-            )
-        }
+                            ))
+                        vm.saveConversationAsync()
+                    },
+                    onClickSuggestion = { suggestion ->
+                        if (!chatInputEnabled) {
+                            showInputUnavailable()
+                        } else {
+                            inputState.editingMessage = null
+                            inputState.setMessageText(suggestion)
+                        }
+                    },
+                    onTranslate = { message, locale ->
+                        if (!chatInputEnabled) {
+                            showInputUnavailable()
+                        } else {
+                            vm.translateMessage(message, locale)
+                        }
+                    },
+                    onClearTranslation = { message ->
+                        vm.clearTranslationField(message.id)
+                    },
+                    onJumpToMessage = { index ->
+                        previewMode = false
+                        scope.launch {
+                            chatListState.animateScrollToItem(index)
+                        }
+                    },
+                    onToolApproval = { toolCallId, approved, reason ->
+                        if (!chatInputEnabled) {
+                            showInputUnavailable()
+                        } else {
+                            vm.handleToolApproval(toolCallId, approved, reason)
+                        }
+                    },
+                    onToolAnswer = { toolCallId, answer ->
+                        if (!chatInputEnabled) {
+                            showInputUnavailable()
+                        } else {
+                            vm.handleToolAnswer(toolCallId, answer)
+                        }
+                    },
+                    onToggleFavorite = { node ->
+                        vm.toggleMessageFavorite(node)
+                    },
+                    onConversationSystemPromptChange = { newPrompt ->
+                        vm.updateConversation(conversation.copy(customSystemPrompt = newPrompt))
+                        vm.saveConversationAsync()
+                    },
+                )
+            },
+        )
 
         if (showFilesSheet && chatInputEnabled) {
             ChatFilesPickerSheet(
