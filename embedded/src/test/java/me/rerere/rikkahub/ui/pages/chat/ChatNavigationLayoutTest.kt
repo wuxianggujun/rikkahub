@@ -30,6 +30,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -93,7 +95,7 @@ class ChatNavigationLayoutTest {
         }
 
         compose.onNodeWithText("History").assertIsDisplayed()
-        compose.onNodeWithTag("open-history").assertDoesNotExist()
+        assertTrue(compose.onAllNodesWithTag("open-history").fetchSemanticsNodes().isEmpty())
         val chat = compose.onNodeWithTag("chat").fetchSemanticsNode().boundsInRoot
         val pane = compose.onNodeWithTag("pane").fetchSemanticsNode().boundsInRoot
         val historyWidth = with(compose.density) { 300.dp.toPx() }
@@ -118,6 +120,30 @@ class ChatNavigationLayoutTest {
         assertChatUsesWholePane()
         compose.onNodeWithTag("open-history").assertIsDisplayed()
         compose.onNodeWithTag("input").assertIsDisplayed()
+    }
+
+    @Test
+    fun embeddedChatSkipsNestedNavigationDrawer() {
+        compose.setContent {
+            MaterialTheme {
+                val drawerState = rememberDrawerState(DrawerValue.Closed)
+                Box(Modifier.size(300.dp, 360.dp).testTag("pane")) {
+                    ChatNavigationLayout(
+                        drawerState = drawerState,
+                        showNavigationDrawer = false,
+                        drawerContent = { Text("Nested history") },
+                    ) {
+                        Column(Modifier.fillMaxSize().testTag("chat")) {
+                            Text("Embedded chat")
+                        }
+                    }
+                }
+            }
+        }
+
+        assertChatUsesWholePane()
+        compose.onNodeWithText("Embedded chat").assertIsDisplayed()
+        assertTrue(compose.onAllNodesWithText("Nested history").fetchSemanticsNodes().isEmpty())
     }
 
     private fun assertChatUsesWholePane() {

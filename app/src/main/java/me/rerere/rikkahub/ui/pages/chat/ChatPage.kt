@@ -1,5 +1,7 @@
 package me.rerere.rikkahub.ui.pages.chat
 
+// Modified by TinaIDE: embedded chat suppresses RikkaHub's app-level drawer and background.
+
 import android.net.Uri
 import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -54,9 +56,11 @@ import me.rerere.ai.ui.UIMessagePart
 import me.rerere.common.android.appTempFolder
 import me.rerere.hugeicons.HugeIcons
 import me.rerere.hugeicons.stroke.Cancel01
+import me.rerere.hugeicons.stroke.Clock02
 import me.rerere.hugeicons.stroke.LeftToRightListBullet
 import me.rerere.hugeicons.stroke.Menu03
 import me.rerere.hugeicons.stroke.MessageAdd01
+import me.rerere.hugeicons.stroke.Settings03
 import me.rerere.rikkahub.R
 import me.rerere.rikkahub.Screen
 import me.rerere.rikkahub.data.datastore.Settings
@@ -177,6 +181,7 @@ fun ChatPage(id: Uuid, text: String?, files: List<Uri>, nodeId: Uuid? = null) {
 
     ChatNavigationLayout(
         drawerState = drawerState,
+        showNavigationDrawer = !embeddedHost,
         drawerContent = {
             ChatDrawerContent(
                 navController = navController,
@@ -273,7 +278,9 @@ private fun ChatPageContent(
         color = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize()
     ) {
-        AssistantBackground(setting = setting, modifier = Modifier.hazeSource(hazeState))
+        if (!embeddedHost) {
+            AssistantBackground(setting = setting, modifier = Modifier.hazeSource(hazeState))
+        }
         Scaffold(
             topBar = {
                 TopBar(
@@ -282,11 +289,19 @@ private fun ChatPageContent(
                     bigScreen = bigScreen,
                     drawerState = drawerState,
                     previewMode = previewMode,
+                    showNavigationIcon = !embeddedHost && !bigScreen,
                     onNewChat = {
                         navigateToChatPage(navController)
                     },
                     onClickMenu = {
                         previewMode = !previewMode
+                    },
+                    showEmbeddedNavigation = embeddedHost,
+                    onOpenHistory = {
+                        navController.navigate(Screen.History)
+                    },
+                    onOpenSettings = {
+                        navController.navigate(Screen.Setting)
                     },
                     onUpdateTitle = {
                         vm.updateTitle(it)
@@ -752,8 +767,12 @@ private fun TopBar(
     drawerState: DrawerState,
     bigScreen: Boolean,
     previewMode: Boolean,
+    showNavigationIcon: Boolean,
+    showEmbeddedNavigation: Boolean,
     onClickMenu: () -> Unit,
     onNewChat: () -> Unit,
+    onOpenHistory: () -> Unit,
+    onOpenSettings: () -> Unit,
     onUpdateTitle: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -765,7 +784,7 @@ private fun TopBar(
     TopAppBar(
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
         navigationIcon = {
-            if (!bigScreen) {
+            if (showNavigationIcon && !bigScreen) {
                 IconButton(
                     onClick = {
                         scope.launch { drawerState.open() }
@@ -812,6 +831,21 @@ private fun TopBar(
             }
         },
         actions = {
+            if (showEmbeddedNavigation) {
+                IconButton(onClick = onOpenHistory) {
+                    Icon(
+                        imageVector = HugeIcons.Clock02,
+                        contentDescription = stringResource(R.string.chat_page_history),
+                    )
+                }
+                IconButton(onClick = onOpenSettings) {
+                    Icon(
+                        imageVector = HugeIcons.Settings03,
+                        contentDescription = stringResource(R.string.settings),
+                    )
+                }
+            }
+
             IconButton(
                 onClick = {
                     onClickMenu()

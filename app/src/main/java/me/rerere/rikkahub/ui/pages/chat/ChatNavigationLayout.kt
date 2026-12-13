@@ -1,5 +1,7 @@
 package me.rerere.rikkahub.ui.pages.chat
 
+// Modified by TinaIDE: disable nested app navigation while chat is hosted in the IDE sidebar.
+
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,10 +20,15 @@ internal fun ChatNavigationLayout(
     drawerState: DrawerState,
     drawerContent: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    showNavigationDrawer: Boolean = true,
     content: @Composable (permanentDrawer: Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        if (!showNavigationDrawer) {
+            content(false)
+            return@BoxWithConstraints
+        }
         // Embedded hosts can offer a narrow pane even when the Activity is wide.
         val permanentDrawer = maxWidth > maxHeight && maxWidth >= 1100.dp
 

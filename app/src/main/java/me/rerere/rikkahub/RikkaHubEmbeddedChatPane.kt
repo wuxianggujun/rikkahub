@@ -163,12 +163,14 @@ fun RikkaHubEmbeddedChatPane(
 
     val hostColorScheme = MaterialTheme.colorScheme
     val hostTypography = MaterialTheme.typography
+    val hostShapes = MaterialTheme.shapes
     val hostDarkMode = hostColorScheme.background.luminance() < 0.5f
 
     RikkahubTheme(
         colorScheme = hostColorScheme,
         darkMode = hostDarkMode,
         typography = hostTypography,
+        shapes = hostShapes,
         syncSystemBars = false,
     ) {
         val okHttpClient = koinInject<OkHttpClient>()
@@ -210,12 +212,14 @@ fun RikkaHubEmbeddedSettingsPane(
 
     val hostColorScheme = MaterialTheme.colorScheme
     val hostTypography = MaterialTheme.typography
+    val hostShapes = MaterialTheme.shapes
     val hostDarkMode = hostColorScheme.background.luminance() < 0.5f
 
     RikkahubTheme(
         colorScheme = hostColorScheme,
         darkMode = hostDarkMode,
         typography = hostTypography,
+        shapes = hostShapes,
         syncSystemBars = false,
     ) {
         val okHttpClient = koinInject<OkHttpClient>()

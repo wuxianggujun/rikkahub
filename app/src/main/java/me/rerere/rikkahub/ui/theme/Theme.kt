@@ -7,6 +7,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Shapes as MaterialShapes
 import androidx.compose.material3.Typography as MaterialTypography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,6 +37,7 @@ fun RikkahubTheme(
     colorScheme: ColorScheme? = null,
     darkMode: Boolean? = null,
     typography: MaterialTypography? = null,
+    shapes: MaterialShapes? = null,
     syncSystemBars: Boolean = true,
     content: @Composable () -> Unit
 ) {
@@ -67,6 +69,7 @@ fun RikkahubTheme(
         MaterialExpressiveTheme(
             colorScheme = resolvedColorScheme,
             typography = typography ?: Typography,
+            shapes = shapes ?: MaterialTheme.shapes,
             content = content,
             motionScheme = MotionScheme.expressive()
         )
